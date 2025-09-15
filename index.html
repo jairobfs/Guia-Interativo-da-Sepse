@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia Interativo: Bacteremia, SIRS, Sepse e Choque Séptico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Neutrals (Slate background, Blue accents) -->
+    <!-- Application Structure Plan: The application uses a top-level interactive progression diagram (Bacteremia -> SIRS -> Sepsis -> Shock) as its primary navigation. This structure was chosen because it visually represents the medical continuum of the conditions, which is the core concept to be understood. Clicking a stage in the diagram dynamically displays its detailed information (pathophysiology, clinical picture, diagnosis, treatment) below. This is more intuitive than a static, linear report, allowing for direct comparison and reinforcing the relationship between the states. A comparative chart section provides a quick visual summary of key diagnostic criteria. -->
+    <!-- Visualization & Content Choices: Report Info: Progression of infectious states -> Goal: Organize/Show Change -> Viz/Presentation: Interactive HTML/CSS Diagram -> Interaction: Click to update content view -> Justification: Visually reinforces the core concept of a continuum and serves as intuitive navigation. / Report Info: Key diagnostic criteria (HR, RR, Temp, WBC) -> Goal: Compare -> Viz/Presentation: Bar Chart -> Interaction: Static visual comparison with tooltips -> Justification: Allows rapid comparison of numerical values across conditions, easier than text. Library: Chart.js (Canvas). / Report Info: Detailed descriptions -> Goal: Inform -> Viz/Presentation: Dynamically shown/hidden text blocks -> Interaction: Content toggles based on navigation clicks -> Justification: Keeps the UI clean and focused on one topic at a time. Method: Vanilla JS. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .nav-item {
+            transition: all 0.3s ease;
+        }
+        .nav-item.active {
+            background-color: #2563eb;
+            color: white;
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .arrow {
+            color: #94a3b8;
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+            max-height: 50vh;
+        }
+        @media (max-width: 768px) {
+            .progression-container {
+                flex-direction: column;
+            }
+            .arrow {
+                transform: rotate(90deg);
+                margin: 0.5rem 0;
+            }
+            .chart-container {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <header class="bg-white shadow-sm">
+        <div class="container mx-auto px-4 py-5 text-center">
+            <h1 class="text-2xl md:text-4xl font-bold text-slate-900">Do Foco Infeccioso ao Choque Séptico</h1>
+            <p class="text-slate-600 mt-2 text-base md:text-lg">Um guia interativo para diferenciar Bacteremia, SIRS, Sepse e Choque Séptico.</p>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 md:p-8">
+        <section id="introduction" class="mb-12 text-center">
+             <p class="max-w-3xl mx-auto text-slate-700">
+                A resposta do corpo a uma infecção é um processo complexo e dinâmico que pode evoluir rapidamente. Compreender a transição entre os diferentes estágios é crucial para o diagnóstico precoce e o manejo adequado. Esta ferramenta permite explorar cada fase, desde a simples presença de bactérias no sangue até a disfunção orgânica grave. Navegue pelas abas abaixo para visualizar as características de cada condição.
+            </p>
+        </section>
+
+        <nav id="navigation" class="mb-10">
+            <div class="progression-container flex items-center justify-center gap-2 md:gap-4 flex-wrap">
+                <button data-target="bacteremia" class="nav-item active flex-1 md:flex-none text-center p-4 rounded-lg shadow-md bg-white border border-slate-200 w-full md:w-48">
+                    <h3 class="font-bold text-lg">Bacteremia</h3>
+                    <p class="text-sm">Presença de Bactérias</p>
+                </button>
+                <div class="arrow text-2xl font-light">→</div>
+                <button data-target="sirs" class="nav-item flex-1 md:flex-none text-center p-4 rounded-lg shadow-md bg-white border border-slate-200 w-full md:w-48">
+                    <h3 class="font-bold text-lg">SIRS</h3>
+                    <p class="text-sm">Resposta Inflamatória</p>
+                </button>
+                <div class="arrow text-2xl font-light">→</div>
+                <button data-target="sepse" class="nav-item flex-1 md:flex-none text-center p-4 rounded-lg shadow-md bg-white border border-slate-200 w-full md:w-48">
+                    <h3 class="font-bold text-lg">Sepse</h3>
+                    <p class="text-sm">Disfunção Orgânica</p>
+                </button>
+                <div class="arrow text-2xl font-light">→</div>
+                <button data-target="choque" class="nav-item flex-1 md:flex-none text-center p-4 rounded-lg shadow-md bg-white border border-slate-200 w-full md:w-48">
+                    <h3 class="font-bold text-lg">Choque Séptico</h3>
+                    <p class="text-sm">Colapso Circulatório</p>
+                </button>
+            </div>
+        </nav>
+
+        <section id="content-display">
+            <div id="bacteremia" class="content-section active bg-white p-6 md:p-8 rounded-xl shadow-lg animate-fade-in">
+                <h2 class="text-2xl font-bold text-blue-700 mb-4">Bacteremia</h2>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2">Fisiopatologia</h4>
+                        <p>É a simples presença de bactérias viáveis na corrente sanguínea. Pode ser transitória (após escovar os dentes), intermitente (associada a abscessos não drenados) ou contínua (endocardite). A bacteremia não implica necessariamente em uma resposta inflamatória sistêmica e pode ser assintomática.</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2">Quadro Clínico</h4>
+                        <p>Muitas vezes assintomática ou com sintomas leves e inespecíficos, como febre baixa ou mal-estar. O quadro clínico depende da fonte da bacteremia. Por exemplo, uma bacteremia de foco urinário pode cursar com disúria e dor lombar.</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2">Diagnóstico</h4>
+                        <p>O diagnóstico é feito através de hemoculturas, que consistem na coleta de amostras de sangue para cultura em laboratório. A identificação do microrganismo é crucial para orientar o tratamento. Recomenda-se a coleta de pelo menos duas amostras de locais diferentes.</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2">Tratamento</h4>
+                        <p>Depende da causa subjacente. Se for transitória e em um paciente saudável, pode não requerer tratamento. Em outros casos, o tratamento foca na erradicação da fonte da infecção e no uso de antibióticos direcionados ao patógeno identificado na hemocultura.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="sirs" class="content-section bg-white p-6 md:p-8 rounded-xl shadow-lg">
+                <h2 class="text-2xl font-bold text-amber-600 mb-4">SIRS (Síndrome da Resposta Inflamatória Sistêmica)</h2>
+                 <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2">Fisiopatologia</h4>
+                        <p>É uma resposta inflamatória generalizada do corpo a uma variedade de insultos, que podem ser infecciosos (como uma bacteremia) ou não infecciosos (trauma, pancreatite, queimaduras). A SIRS é caracterizada pela liberação maciça de mediadores inflamatórios (citocinas), que causam vasodilatação, aumento da permeabilidade vascular e ativação da cascata de coagulação.</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2">Quadro Clínico</h4>
+                        <p>Os pacientes apresentam sinais de inflamação sistêmica. O diagnóstico requer a presença de pelo menos dois dos seguintes critérios: <br>• Temperatura > 38°C ou < 36°C <br>• Frequência cardíaca > 90 bpm <br>• Frequência respiratória > 20 irpm ou PaCO2 < 32 mmHg <br>• Leucócitos > 12.000/mm³, < 4.000/mm³ ou > 10% de bastões.</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2">Diagnóstico</h4>
+                        <p>O diagnóstico é clínico, baseado nos critérios mencionados. É fundamental investigar a causa subjacente, seja ela infecciosa ou não, através de exames laboratoriais, de imagem e culturas para identificar o gatilho da resposta inflamatória.</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2">Tratamento</h4>
+                        <p>O foco é tratar a causa base (ex: antibióticos para infecção, suporte para pancreatite). O tratamento de suporte inclui hidratação venosa, controle da temperatura e monitoramento dos sinais vitais para prevenir a progressão para disfunção orgânica.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="sepse" class="content-section bg-white p-6 md:p-8 rounded-xl shadow-lg">
+                <h2 class="text-2xl font-bold text-orange-600 mb-4">Sepse</h2>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2">Fisiopatologia</h4>
+                        <p>A sepse é definida como uma disfunção orgânica potencialmente fatal causada por uma resposta desregulada do hospedeiro a uma infecção. É a SIRS de causa infecciosa que evolui com lesão de órgãos. A inflamação descontrolada leva a danos teciduais, hipoperfusão, desequilíbrio entre oferta e demanda de oxigênio e disfunção microcirculatória, resultando em falência de órgãos como rins, pulmões e fígado.</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2">Quadro Clínico</h4>
+                        <p>Além dos sinais de SIRS, o paciente apresenta evidências de disfunção orgânica. Exemplos incluem: alteração do nível de consciência (confusão, sonolência), oligúria (redução do débito urinário), hipotensão, aumento de lactato sérico (marcador de hipoperfusão), e icterícia (disfunção hepática).</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2">Diagnóstico</h4>
+                        <p>O diagnóstico é suspeitado em pacientes com infecção e sinais de disfunção orgânica. A ferramenta de triagem qSOFA (Quick SOFA) pode ser usada à beira do leito: <br>• Frequência respiratória ≥ 22 irpm <br>• Alteração do estado mental <br>• Pressão arterial sistólica ≤ 100 mmHg. <br>Um escore SOFA ≥ 2 pontos confirma a disfunção orgânica.</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2">Tratamento</h4>
+                        <p>É uma emergência médica. O tratamento, conhecido como "pacote de 1 hora", inclui: coleta de hemoculturas, administração de antibióticos de amplo espectro, reposição volêmica com cristaloides (30 mL/kg), e mensuração do lactato. O objetivo é controlar a infecção e reverter a hipoperfusão.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="choque" class="content-section bg-white p-6 md:p-8 rounded-xl shadow-lg">
+                <h2 class="text-2xl font-bold text-red-700 mb-4">Choque Séptico</h2>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2">Fisiopatologia</h4>
+                        <p>É um subconjunto da sepse no qual as anormalidades circulatórias, celulares e metabólicas subjacentes são profundas o suficiente para aumentar substancialmente a mortalidade. Caracteriza-se por uma hipotensão persistente apesar da ressuscitação volêmica adequada, exigindo o uso de vasopressores para manter a pressão arterial média (PAM) ≥ 65 mmHg.</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2">Quadro Clínico</h4>
+                        <p>Paciente com quadro de sepse que evolui com hipotensão refratária à reposição volêmica. Apresenta sinais de má perfusão tecidual, como pele fria e pegajosa, tempo de enchimento capilar lentificado, alteração do nível de consciência e débito urinário baixo, mesmo com suporte circulatório.</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2">Diagnóstico</h4>
+                        <p>O diagnóstico é clínico e definido por dois critérios em um paciente com sepse: <br>1. Necessidade de vasopressor para manter a PAM ≥ 65 mmHg. <br>2. Nível de lactato sérico > 2 mmol/L (18 mg/dL) após a ressuscitação volêmica. <br>Estes critérios indicam falência circulatória e metabólica.</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2">Tratamento</h4>
+                        <p>Além das medidas para sepse, o tratamento inclui o início de drogas vasopressoras (ex: noradrenalina) para restaurar a pressão de perfusão. O manejo é realizado em Unidade de Terapia Intensiva (UTI), com monitoramento hemodinâmico invasivo e suporte avançado às disfunções orgânicas.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="comparison-chart" class="mt-12 bg-white p-6 md:p-8 rounded-xl shadow-lg">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-bold text-slate-900">Comparativo dos Critérios Diagnósticos</h2>
+                <p class="text-slate-600 mt-1 max-w-2xl mx-auto">Este gráfico compara os principais parâmetros clínicos utilizados nos critérios SIRS e qSOFA para identificar pacientes em risco.</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="criteriaChart"></canvas>
+            </div>
+        </section>
+    </main>
+
+    <footer class="mt-12 py-6 bg-slate-100 border-t border-slate-200">
+        <div class="container mx-auto px-4 text-center text-slate-500">
+            <p>&copy; 2025 Guia Interativo da Sepse. Conteúdo para fins educacionais.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const navItems = document.querySelectorAll('.nav-item');
+            const contentSections = document.querySelectorAll('.content-section');
+
+            function updateContent(targetId) {
+                navItems.forEach(item => {
+                    if (item.dataset.target === targetId) {
+                        item.classList.add('active');
+                    } else {
+                        item.classList.remove('active');
+                    }
+                });
+
+                contentSections.forEach(section => {
+                    if (section.id === targetId) {
+                        section.classList.add('active');
+                    } else {
+                        section.classList.remove('active');
+                    }
+                });
+            }
+
+            navItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    const targetId = item.dataset.target;
+                    updateContent(targetId);
+                });
+            });
+
+            updateContent('bacteremia');
+
+            const ctx = document.getElementById('criteriaChart').getContext('2d');
+            const criteriaChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Temperatura (°C)', 'Freq. Cardíaca (bpm)', 'Freq. Respiratória (irpm)', 'Leucócitos (x1000/mm³)', 'Pressão Sistólica (mmHg)'],
+                    datasets: [{
+                        label: 'Limite Inferior (SIRS)',
+                        data: [36, null, null, 4, null],
+                        backgroundColor: 'rgba(59, 130, 246, 0.5)',
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        borderWidth: 1,
+                        stack: 'SIRS'
+                    }, {
+                        label: 'Limite Superior (SIRS)',
+                        data: [38, 90, 20, 12, null],
+                        backgroundColor: 'rgba(239, 68, 68, 0.5)',
+                        borderColor: 'rgba(239, 68, 68, 1)',
+                        borderWidth: 1,
+                         stack: 'SIRS'
+                    },{
+                        label: 'Critério (qSOFA)',
+                        data: [null, null, 22, null, 100],
+                        backgroundColor: 'rgba(245, 158, 11, 0.6)',
+                        borderColor: 'rgba(245, 158, 11, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Valor do Parâmetro'
+                            }
+                        },
+                        y: {
+                           ticks: {
+                                autoSkip: false,
+                                maxRotation: 0,
+                                minRotation: 0
+                           }
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Valores de corte para SIRS e qSOFA',
+                            padding: {
+                                top: 10,
+                                bottom: 20
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.x !== null) {
+                                        if (label.includes('Superior')) {
+                                            label += '≥ ' + context.parsed.x;
+                                        } else if(label.includes('Inferior')) {
+                                            label += '≤ ' + context.parsed.x;
+                                        } else {
+                                           label += '≤ ' + context.parsed.x;
+                                        }
+                                         if(context.label.includes('Temperatura') && label.includes('Inferior')){
+                                            label = 'Limite Inferior (SIRS): ≤ 36°C'
+                                        }
+                                         if(context.label.includes('Pressão Sistólica')){
+                                            label = 'Critério (qSOFA): ≤ ' + context.parsed.x + ' mmHg';
+                                        }
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
